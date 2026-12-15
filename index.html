@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ゆびコード</title>
+<meta name="claude:search" content="ゆびコードは、指一本でジャズ系のテンションコードや分数コードを鳴らせる、ブラウザで動くコード演奏アプリ。右の8つのボタンで和音を鳴らし、左のジョイスティックで移調と響きの発展（テンション・分数コード）を切り替える。木目調の昔のアナログシンセ風の見た目で、黒地に緑のオシロスコープが波形を映す。録音もできる、コードマシン・コードパッド系の楽器。">
+<meta name="theme-color" content="#2a170d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Michroma&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ivory:#f6efdc;--ink:#2b1d12;--glow:#8affb0;--f:'Michroma','Avenir Next','Segoe UI',system-ui,sans-serif;--jp:'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',system-ui,sans-serif;
+--alu:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1px,rgba(0,0,0,.035) 1px 3px),linear-gradient(180deg,#eef0f2,#c5cace 46%,#dadde0 54%,#a2a8ad)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#1a0f08;overflow:hidden}
+body{font:15px/1.45 var(--jp);color:#f3e9d2;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
+button:focus-visible{outline:2px solid #ffd36b;outline-offset:2px}
+
+/* ケース（木目） */
+.case{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(6px,1.6vh,12px);
+padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));touch-action:none;
+background:
+url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='520' preserveAspectRatio='none'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.0035 0.12' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0.07 0 0 0 0 0.035 0 0 0 0 0.015 1.7 0 0 0 -0.68'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.002 0.045' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0.85 0 0 0 0 0.55 0 0 0 0 0.3 0 1.4 0 0 -0.78'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='.45'/%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3C/svg%3E") center/100% 100% no-repeat,
+radial-gradient(ellipse 9% 4% at 78% 70%,rgba(30,12,4,.55),transparent 70%),
+linear-gradient(100deg,#5b3420,#6e4126 18%,#4c2a18 40%,#653b22 62%,#48281a 85%,#5e3722);
+box-shadow:inset 0 0 0 3px #24130a,inset 0 0 70px rgba(0,0,0,.55)}
+.screw{position:absolute;width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fafafa,#aaa 40%,#5d5d5d 75%,#333);box-shadow:0 1px 2px rgba(0,0,0,.8)}
+.screw::after{content:'';position:absolute;left:2px;right:2px;top:5.5px;height:2px;border-radius:1px;background:#3a3a3a;transform:rotate(var(--r,30deg))}
+.s1{left:5px;top:5px}.s2{right:5px;top:5px;--r:-20deg}.s3{left:5px;bottom:5px;--r:70deg}.s4{right:5px;bottom:5px;--r:10deg}
+
+/* 上部バー */
+.bar{display:flex;align-items:center;gap:8px;padding:6px;border-radius:9px;background:var(--alu);box-shadow:0 3px 0 rgba(0,0,0,.35),0 5px 10px rgba(0,0,0,.35),inset 0 1px 0 #fff,inset 0 -1px 0 #7d8388}
+.lcd{background:linear-gradient(#040905,#0b1710);border-radius:6px;box-shadow:inset 0 2px 6px #000,0 1px 0 rgba(255,255,255,.6);color:var(--glow);text-shadow:0 0 7px rgba(80,255,140,.6)}
+#keyBtn{display:flex;align-items:center;gap:7px;padding:0 12px;min-height:46px;font-family:var(--f)}
+#keyBtn small{font-size:9px;opacity:.7;letter-spacing:.08em}
+#keyName{font-size:21px;line-height:1}
+#keyBtn i{font-style:normal;font-size:10px;opacity:.7}
+.chord{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:2px 10px;overflow:hidden}
+#chordName{display:block;max-width:100%;font-family:var(--f);font-size:clamp(17px,min(5.6vh,4.4vw),32px);line-height:1.15;white-space:nowrap;overflow:hidden}
+#info{font-size:11px;opacity:.72;white-space:nowrap;overflow:hidden;max-width:100%}
+.tb{min-height:46px;min-width:54px;padding:0 10px;border-radius:7px;background:linear-gradient(#433d37,#1f1b18);color:#efe6d2;font-size:12px;box-shadow:0 3px 0 #0d0b0a,inset 0 1px 0 rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.tb:active{transform:translateY(2px);box-shadow:0 1px 0 #0d0b0a}
+.rec{font-family:var(--f);font-size:11px;font-variant-numeric:tabular-nums}
+.led{width:9px;height:9px;border-radius:50%;background:#4a1410;box-shadow:inset 0 1px 1px rgba(0,0,0,.6);flex:none}
+.rec.on .led{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+
+/* 本体 */
+.deck{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.65fr);gap:clamp(10px,2.4vw,24px);min-height:0}
+.left{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(6px,1.4vh,12px);min-height:0}
+.scope{position:relative;border-radius:10px;padding:6px;background:var(--alu);box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 #fff;min-height:0}
+.glass{position:relative;width:100%;height:100%;border-radius:6px;overflow:hidden;background:#020803;box-shadow:inset 0 0 20px #000}
+#scope{display:block;width:100%;height:100%}
+.grid{position:absolute;inset:0;pointer-events:none;
+background:linear-gradient(rgba(110,255,150,.16),rgba(110,255,150,.16)) 50% 0/1px 100% no-repeat,linear-gradient(rgba(110,255,150,.16),rgba(110,255,150,.16)) 0 50%/100% 1px no-repeat,
+linear-gradient(rgba(110,255,150,.07) 1px,transparent 1px) 0 0/100% 25%,linear-gradient(90deg,rgba(110,255,150,.07) 1px,transparent 1px) 0 0/12.5% 100%}
+.grid::after{content:'';position:absolute;inset:0;background:radial-gradient(130% 90% at 25% -10%,rgba(255,255,255,.10),transparent 55%),radial-gradient(closest-side,transparent 70%,rgba(0,0,0,.45))}
+.tag{position:absolute;left:9px;top:6px;font:8px var(--f);letter-spacing:.1em;color:rgba(140,255,170,.5)}
+
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(4px,1vw,10px);min-height:0}
+.dial{display:grid;justify-items:center;gap:4px}
+.dial .lbl{font:8.5px var(--f);letter-spacing:.08em;color:#f1e3c4;opacity:.85}
+.dial .val{font-size:11px;color:#ffe7b3;min-height:1.4em;white-space:nowrap}
+.knob{width:clamp(38px,8vh,58px);aspect-ratio:1;border-radius:50%;position:relative;background:repeating-conic-gradient(#2a2622 0 6deg,#141210 6deg 12deg);box-shadow:0 4px 7px rgba(0,0,0,.6),0 0 0 3px #2a170c,0 0 0 4px rgba(255,255,255,.12)}
+.knob::before{content:'';position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 40% 30%,#e3e6e8,#9aa0a5 60%,#71777c);box-shadow:inset 0 -2px 3px rgba(0,0,0,.35),0 1px 2px rgba(0,0,0,.5)}
+.knob i{position:absolute;left:calc(50% - 1.5px);top:17%;width:3px;height:28%;border-radius:2px;background:#2b1d12;transform-origin:50% 118%;transform:rotate(var(--a,0deg));transition:transform .18s}
+.knob:active{filter:brightness(1.1)}
+
+.stickwrap{width:100%;height:100%;display:grid;place-items:center;container-type:size;min-height:0}
+.stick{position:relative;width:min(100cqw,100cqh);aspect-ratio:1;border-radius:50%;touch-action:none;
+background:radial-gradient(closest-side,transparent 0 62%,rgba(0,0,0,.6) 63.5%,transparent 69%),radial-gradient(closest-side,#15110e 0 64%,transparent 64.6%),radial-gradient(closest-side,#f0f2f4,#c8cdd1 55%,#8f969c 92%,#666c72 99%,transparent 100%);
+box-shadow:0 7px 14px rgba(0,0,0,.55)}
+.stick::before{content:'';position:absolute;inset:24%;border-radius:50%;background:linear-gradient(transparent 46%,#000 46% 54%,transparent 54%),linear-gradient(90deg,transparent 46%,#000 46% 54%,transparent 54%);opacity:.55}
+.cap{position:absolute;left:30%;top:30%;width:40%;height:40%;border-radius:50%;pointer-events:none;
+background:radial-gradient(circle at 50% 50%,transparent 0 30%,rgba(255,255,255,.06) 31% 33%,transparent 34%),radial-gradient(circle at 36% 28%,#77716b,#2a2622 45%,#0c0b0a 78%);
+box-shadow:0 7px 10px rgba(0,0,0,.65),inset 0 -3px 6px rgba(0,0,0,.6);transform:translate(var(--x,0px),var(--y,0px));transition:transform .13s cubic-bezier(.3,1.6,.5,1);will-change:transform}
+.stick.drag .cap{transition:none}
+.lab{position:absolute;font:clamp(6.5px,5.6cqmin,10px)/1 var(--f);color:#272a2d;letter-spacing:.04em;white-space:nowrap;pointer-events:none;display:flex;align-items:center}
+.lab i{display:inline-block;width:.9em;height:.9em;border-radius:50%;background:#5a1a12;margin:0 .35em;box-shadow:inset 0 1px 1px rgba(0,0,0,.5)}
+.lab.on i{background:#ff5b3a;box-shadow:0 0 7px #ff5b3a}
+.lab.u{top:4.5%;left:50%;transform:translateX(-50%)}
+.lab.d{bottom:4.5%;left:50%;transform:translateX(-50%)}
+.lab.l{left:3.5%;top:50%;transform:translateY(-50%);flex-direction:column;gap:.2em}
+.lab.r{right:3.5%;top:50%;transform:translateY(-50%);flex-direction:column;gap:.2em}
+
+/* 8つのボタン */
+.pads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(10px,2.6vh,18px) clamp(8px,1.6vw,16px);min-height:0;padding:2px 2px 8px}
+.pad{position:relative;border-radius:13px;background:linear-gradient(180deg,#fffaf0,#f2e8cf 55%,#e3d6b4);color:var(--ink);
+box-shadow:0 6px 0 #a28d63,0 9px 14px rgba(0,0,0,.5),inset 0 1px 0 #fff,inset 0 -3px 5px rgba(120,90,40,.16);display:grid;place-items:center;padding:8px 6px;touch-action:none;transition:transform .035s,box-shadow .035s,background .08s}
+.pad .n{position:absolute;left:9px;top:6px;font:10px var(--f);color:#957c55}
+.pad .c{display:block;max-width:100%;font-family:var(--f);font-size:clamp(10.5px,calc(1.3vh + .85vw),19px);text-align:center;line-height:1.2;white-space:nowrap;overflow:hidden}
+.pad .c.wrap{white-space:normal;overflow-wrap:anywhere}
+.pad.on{transform:translateY(5px);background:linear-gradient(180deg,#fff7e2,#ffe7b4 60%,#f6d595);box-shadow:0 1px 0 #a28d63,0 3px 5px rgba(0,0,0,.5),inset 0 0 24px rgba(255,165,50,.6),inset 0 1px 0 #fff}
+
+.plate{display:flex;justify-content:space-between;align-items:center;font:8.5px var(--f);letter-spacing:.14em;color:#ead9b8;opacity:.78;padding:0 4px;min-height:12px}
+
+@media (orientation:portrait){
+ .deck{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.95fr) minmax(0,1fr)}
+ .left{grid-template-rows:minmax(0,.75fr) minmax(0,1.25fr)}
+ .bar{gap:6px;padding:5px}
+ .tb{min-width:44px;padding:0 8px;font-size:11px}
+ #keyBtn{padding:0 9px}
+ .pad .c{font-size:clamp(10px,3.3vw,17px)}
+}
+
+/* 重なるパネル */
+.sheet{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:rgba(12,6,2,.66);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.sheet.open{display:grid}
+.panel{width:min(560px,100%);max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;padding:14px 18px 18px;
+background:linear-gradient(#352114,#25170e);box-shadow:0 0 0 1px rgba(255,230,190,.14),0 22px 50px rgba(0,0,0,.65);-webkit-user-select:text;user-select:text}
+.panel h2{margin:0 0 8px;font:15px var(--f);letter-spacing:.05em;color:#ffe9c0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.x{width:44px;height:44px;border-radius:50%;font-size:20px;color:#f3e6cc;background:rgba(255,230,190,.08);flex:none}
+.row{display:grid;grid-template-columns:7.6em minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,235,200,.1)}
+.row>span{font-size:14px;color:#f1e3c4}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-height:42px;border-radius:8px;background:#40291b;color:#f3e6cc;padding:0 10px;font-size:14px;box-shadow:inset 0 0 0 1px rgba(255,230,190,.16)}
+.seg button.sel{background:var(--ivory);color:var(--ink);box-shadow:0 0 0 1px #fff,0 0 12px rgba(255,200,120,.35)}
+.rv{display:flex;gap:10px;align-items:center}
+.rv small{font-size:12px;opacity:.7}
+input[type=range]{flex:1;width:100%;height:34px;accent-color:#f0c977;touch-action:pan-x}
+output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:#ffe7b3}
+.note{font-size:12.5px;line-height:1.6;color:#e5d3b0;opacity:.85;margin:12px 0 0}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.keys button{min-height:54px;border-radius:10px;background:linear-gradient(#fffaf0,#e7dabb);color:var(--ink);font:17px var(--f);box-shadow:0 3px 0 #a28d63}
+.keys button.sel{background:linear-gradient(#fff3d1,#ffd98c);box-shadow:0 3px 0 #a28d63,0 0 0 2px #ffcf6a,0 0 14px rgba(255,190,90,.5)}
+.ri{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:11px 0;border-top:1px solid rgba(255,235,200,.1)}
+.ri b{font-weight:600;font-size:14px;display:block}
+.ri small{font-size:12px;opacity:.75}
+.ra{display:flex;gap:6px;flex-wrap:wrap}
+.ra button{min-height:40px;padding:0 14px;border-radius:8px;background:#40291b;color:#f3e6cc;font-size:13px;box-shadow:inset 0 0 0 1px rgba(255,230,190,.16)}
+.ra button.warn{background:#7a2416}
+.empty{opacity:.75;font-size:14px}
+#start .panel{text-align:center;padding:26px 22px 24px}
+.logo{font:clamp(24px,6vw,38px) var(--f);letter-spacing:.06em;color:#ffe9c0;margin:0}
+.sub{margin:4px 0 14px;color:#e8d6b2}
+.go{margin-top:16px;min-height:58px;padding:0 34px;border-radius:14px;background:linear-gradient(#fffaf0,#efe1bd);color:var(--ink);font:600 17px var(--jp);box-shadow:0 5px 0 #a28d63,0 8px 16px rgba(0,0,0,.45)}
+.how{display:grid;gap:4px;font-size:13px;color:#e5d3b0;text-align:left;max-width:22em;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:20;background:var(--ivory);color:var(--ink);padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.cap,.knob i,#toast,.pad{transition:none}.rec.on .led{animation:none}}
+</style>
+</head>
+<body>
+<div class="case" id="case">
+ <span class="screw s1"></span><span class="screw s2"></span><span class="screw s3"></span><span class="screw s4"></span>
+ <header class="bar">
+  <button class="lcd" id="keyBtn" aria-label="キーを選ぶ"><small>KEY</small><span id="keyName">C</span><i>▼</i></button>
+  <div class="lcd chord"><span id="chordName">YUBI CHORD</span><span id="info">坂本風 · ピアノ</span></div>
+  <button class="tb rec" id="recBtn" aria-label="録音"><span class="led"></span><span id="recTime">REC</span></button>
+  <button class="tb" id="listBtn">録音一覧</button>
+  <button class="tb" id="setBtn">設定</button>
+ </header>
+ <main class="deck">
+  <section class="left">
+   <div class="scope"><div class="glass"><canvas id="scope"></canvas><div class="grid"></div><span class="tag">OSC</span></div></div>
+   <div class="ctl">
+    <div class="dial"><button class="knob" id="moodKnob" aria-label="雰囲気を切り替える"><i></i></button><span class="lbl">MOOD</span><span class="val" id="moodVal">坂本風</span></div>
+    <div class="stickwrap">
+     <div class="stick" id="stick" aria-label="ジョイスティック">
+      <span class="lab u" id="ledU"><i></i>TENSION</span>
+      <span class="lab d" id="ledD"><i></i>BASS</span>
+      <span class="lab l" id="ledL"><i></i>KEY−</span>
+      <span class="lab r" id="ledR"><i></i>KEY+</span>
+      <div class="cap" id="cap"></div>
+     </div>
+    </div>
+    <div class="dial"><button class="knob" id="toneKnob" aria-label="音色を切り替える"><i></i></button><span class="lbl">TONE</span><span class="val" id="toneVal">ピアノ</span></div>
+   </div>
+  </section>
+  <section class="pads" id="pads"></section>
+ </main>
+ <footer class="plate"><span>YUBI CHORD · POLY CHORD MACHINE</span><span>DESIGN 023</span></footer>
+</div>
+
+<div class="sheet open" id="start">
+ <div class="panel">
+  <p class="logo">YUBI CHORD</p>
+  <p class="sub">ゆびコード ― 指一本で、おしゃれな和音</p>
+  <div class="how">
+   <span>右の8つのボタン：押している間、和音が鳴ります</span>
+   <span>スティック上：高い音域でテンションが増えます</span>
+   <span>スティック下：ベースが動く分数コードになります</span>
+   <span>スティック左右：倒すたびにキーが上下します</span>
+  </div>
+  <button class="go" id="goBtn">タップしてスタート</button>
+ </div>
+</div>
+
+<div class="sheet" id="keySheet">
+ <div class="panel"><h2>基本のキー<button class="x" data-close aria-label="閉じる">✕</button></h2><div class="keys" id="keys"></div></div>
+</div>
+
+<div class="sheet" id="setSheet">
+ <div class="panel"><h2>設定<button class="x" data-close aria-label="閉じる">✕</button></h2><div id="rows"></div>
+ <p class="note">設定はこの端末に保存され、次に開いたときも同じ状態で始まります。<br>ゆびコード v1 · 023</p></div>
+</div>
+
+<div class="sheet" id="recSheet">
+ <div class="panel"><h2>録音一覧<button class="x" data-close aria-label="閉じる">✕</button></h2><div id="recList"></div>
+ <p class="note" id="recNote">録るのはアプリの音だけで、マイクは使いません。1回の録音は最長10分です。</p></div>
+</div>
+
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ================================================================
+   和音のデータ（ここを書き換えると、ボタンの和音が変わります）
+   ・SETS：雰囲気ごとの8ボタン。各ボタンは [中央, 上, 下]
+     キーCのときの名前で書きます（例 'Dm9/G' は Dm9 で、ベースがG）
+   ・VOICE：和音の種類ごとの構成音（ルートからの半音数）
+   ================================================================ */
+const VOICE={
+ '':[0,4,7,12],            // 長三和音（Bb/C など）
+ 'maj7':[0,4,7,11],
+ 'maj9':[4,7,11,14],
+ 'maj7(#11)':[4,7,11,18],
+ 'maj9(#11)':[4,11,14,18],
+ 'maj13(#11)':[4,11,14,18,21],
+ '6/9':[4,9,14,19],
+ 'm7':[3,7,10,12],
+ 'm9':[3,7,10,14],
+ 'm11':[3,10,14,17],
+ '9':[4,7,10,14],
+ '13':[4,10,14,21],
+ '13(b9)':[4,10,13,21],
+ '13(#11)':[4,10,14,18,21],
+ '9sus4':[5,7,10,14],
+ '7(b9)':[4,7,10,13],
+ '7(#9)':[4,7,10,15],
+ '7(b13)':[4,10,12,20],
+ '7(#9,b13)':[4,10,15,20]
+};
+const SETS=[
+ {name:'坂本風',chords:[
+  ['Cmaj9','Cmaj13(#11)','Cmaj9/E'],
+  ['Dm9','Dm11','Dm9/G'],
+  ['Em7','Em11','Em7/D'],
+  ['Fmaj9','Fmaj9(#11)','Fmaj9/A'],
+  ['G9sus4','G13','G7(b13)/B'],
+  ['Am9','Am11','Am9/G'],
+  ['E7(b9)','E7(#9,b13)','E7(b9)/G#'],
+  ['Bbmaj7(#11)','Bbmaj9(#11)','Bb/C']]},
+ {name:'シティポップ',chords:[
+  ['Fmaj9','Fmaj9(#11)','Fmaj9/G'],
+  ['E7(#9)','E7(#9,b13)','E7(#9)/G#'],
+  ['Am9','Am11','Am9/G'],
+  ['Gm9','Gm11','Gm9/C'],
+  ['C9','C13','C9/Bb'],
+  ['Dm9','Dm11','Dm9/C'],
+  ['Cmaj9','C6/9','Cmaj9/E'],
+  ['Bb/C','Bbmaj9/C','Abmaj7/Bb']]},
+ {name:'ジャズ',chords:[
+  ['C6/9','Cmaj13(#11)','C6/9/E'],
+  ['Dm9','Dm11','Dm9/C'],
+  ['G13','G13(b9)','G13/B'],
+  ['A7(b9)','A7(#9,b13)','A7(b9)/C#'],
+  ['Fmaj7(#11)','Fmaj9(#11)','Fmaj7/G'],
+  ['Fm9','Fm11','Fm9/Ab'],
+  ['Bb13','Bb13(#11)','Bb13/D'],
+  ['Ebmaj9','Ebmaj9(#11)','Ebmaj9/G']]}
+];
+const INAME=['ピアノ','ストリングス','パッド'];
+
+/* ---------- 音名 ---------- */
+const $=s=>document.querySelector(s);
+const KEYS=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const LET='CDEFGAB',NAT={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const pcOf=n=>(NAT[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+12)%12;
+const pretty=s=>s.replace(/b/g,'♭').replace(/#/g,'♯');
+function spell(n,key){
+ const L=LET[(LET.indexOf(n[0])+LET.indexOf(KEYS[key][0]))%7];
+ const pc=(pcOf(n)+key)%12, d=((pc-NAT[L])%12+18)%12-6;
+ const r=d===0?L:d===1?L+'#':d===-1?L+'b':KEYS[pc];
+ return /^(Cb|Fb|E#|B#)$/.test(r)?KEYS[pc]:r; // 読みにくい音名はふつうの名前にする
+}
+function parse(s){const m=s.match(/^([A-G][b#]?)(.*?)(?:\/([A-G][b#]?))?$/);return {root:m[1],q:m[2],bass:m[3]||null}}
+const PARSED=SETS.map(s=>s.chords.map(b=>b.map(parse)));
+
+/* ---------- 設定 ---------- */
+const DEF={key:0,step:1,set:0,inst:0,vol:.8,attack:.75,strum:15,reverb:.3,vib:true};
+let S=Object.assign({},DEF);
+try{const o=JSON.parse(localStorage.getItem('yubichord.v1')||'{}');for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch(e){}
+const save=()=>{try{localStorage.setItem('yubichord.v1',JSON.stringify(S))}catch(e){}};
+
+/* ---------- 和音を組み立てる ---------- */
+let level=0,stickLvl=0,keyLvl=0;
+function chordAt(btn,lvl){
+ const c=PARSED[S.set][btn][lvl===1?1:lvl===-1?2:0];
+ const iv=VOICE[c.q]||[4,7,11];
+ return {name:spell(c.root,S.key)+c.q+(c.bass?'/'+spell(c.bass,S.key):''),
+  root:(pcOf(c.root)+S.key)%12,bass:(pcOf(c.bass||c.root)+S.key)%12,iv,lvl};
+}
+// 音域：中央・上（高め）・下（低め）
+const REG={'0':{t:64,lo:52,hi:84,bt:41,blo:36,bhi:47},'1':{t:73,lo:60,hi:93,bt:45,blo:40,bhi:52},'-1':{t:59,lo:47,hi:79,bt:35,blo:31,bhi:42}};
+let prevUp=null,prevBass=null,prevLvl=0;
+function voice(ch){ // 前の和音に近い配置を選ぶ（ボイスリーディング）
+ const R=REG[ch.lvl],same=prevUp&&prevLvl===ch.lvl;
+ const base=ch.iv.map(i=>ch.root+i).sort((a,b)=>a-b);
+ let best=null,bc=1e9;
+ for(let inv=0;inv<base.length;inv++){
+  const arr=base.map((v,i)=>i<inv?v+12:v).sort((a,b)=>a-b);
+  for(let o=-2;o<9;o++){
+   const c=arr.map(v=>v+12*o);
+   if(c[0]<R.lo||c[c.length-1]>R.hi||new Set(c).size<c.length)continue;
+   const mean=c.reduce((a,b)=>a+b,0)/c.length;
+   let cost=Math.abs(mean-R.t)*(same?.35:1)+(c[c.length-1]-c[0])*.04;
+   if(same){let s=0;for(const n of c){let m=99;for(const p of prevUp)m=Math.min(m,Math.abs(n-p));s+=m}cost+=s/c.length}
+   if(cost<bc){bc=cost;best=c}
+  }
+ }
+ if(!best){const mean=base.reduce((a,b)=>a+b,0)/base.length,o=Math.round((R.t-mean)/12);best=base.map(v=>v+12*o)}
+ let b=R.blo+((ch.bass-R.blo)%12+12)%12;
+ const ref=same&&prevBass!=null?prevBass:R.bt;
+ if(b+12<=R.bhi&&Math.abs(b+12-ref)<Math.abs(b-ref))b+=12;
+ prevUp=best;prevBass=b;prevLvl=ch.lvl;
+ return [b,...best];
+}
+
+/* ---------- 音（Web Audio API） ---------- */
+let A=null;
+const mtof=m=>440*Math.pow(2,(m-69)/12);
+function hold(p,t){if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);else{const v=p.value;p.cancelScheduledValues(t);p.setValueAtTime(v,t)}}
+function initAudio(){
+ if(A){if(A.ctx.state!=='running')A.ctx.resume();return}
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){toast('このブラウザでは音が出せません');return}
+ let ctx;try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
+ const sr=ctx.sampleRate,mk=t=>ctx.createGain();
+ const bus=mk(),dry=mk(),wet=mk(),master=mk();
+ const conv=ctx.createConvolver(),len=Math.floor(sr*2.6),ir=ctx.createBuffer(2,len,sr);
+ for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++){const a=i<sr*.015?i/(sr*.015):1;d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6)*a}}
+ conv.buffer=ir;
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=12;comp.ratio.value=3;comp.attack.value=.006;comp.release.value=.2;
+ const lim=ctx.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.001;lim.release.value=.1;
+ const an=ctx.createAnalyser();an.fftSize=2048;
+ bus.connect(dry);dry.connect(master);bus.connect(conv);conv.connect(wet);wet.connect(master);
+ master.connect(comp);comp.connect(lim);lim.connect(an);an.connect(ctx.destination);
+ let dest=null;try{dest=ctx.createMediaStreamDestination();lim.connect(dest)}catch(e){}
+ const noise=ctx.createBuffer(1,sr,sr),nd=noise.getChannelData(0);for(let i=0;i<sr;i++)nd[i]=Math.random()*2-1;
+ const amps=[0,1,.42,.26,.17,.12,.075,.05,.035,.022,.015,.01],re=new Float32Array(amps.length),im=new Float32Array(amps);
+ const pw=ctx.createPeriodicWave(re,im);
+ A={ctx,bus,dry,wet,master,an,dest,noise,pw};
+ applyAudio();
+ const sb=ctx.createBufferSource();sb.buffer=ctx.createBuffer(1,1,22050);sb.connect(ctx.destination);sb.start(0);
+ ctx.resume();
+}
+function applyAudio(){
+ if(!A)return;
+ const t=A.ctx.currentTime,f=[.9,1.1,1.55][S.inst];
+ A.master.gain.setTargetAtTime(S.vol*1.2,t,.03);
+ A.wet.gain.setTargetAtTime(Math.min(1.2,S.reverb*f),t,.03);
+ A.dry.gain.setTargetAtTime(1-S.reverb*.3,t,.03);
+}
+function piano(m,t,v,bass){
+ const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),br=.6+S.attack*.8;
+ lp.type='lowpass';lp.Q.value=.6;
+ lp.frequency.setValueAtTime(Math.min(15000,600+f*(5+9*br)),t);
+ lp.frequency.setTargetAtTime(Math.max(f*2.2,450),t+.01,.5);
+ const pk=.085*v*(bass?1.2:1)*(m>84?.75:1),tau=Math.min(5,Math.max(.7,3.4*Math.pow(220/f,.5)));
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.0035);
+ g.gain.setTargetAtTime(pk*.45,t+.0035,.11);g.gain.setTargetAtTime(0,t+.3,tau);
+ const os=(bass?[0]:[0,3.5]).map(d=>{const o=c.createOscillator();o.setPeriodicWave(A.pw);o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t);return o});
+ lp.connect(g);g.connect(A.bus);
+ const n=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();
+ n.buffer=A.noise;bp.type='bandpass';bp.frequency.value=Math.min(7000,Math.max(900,f*3));bp.Q.value=.9;
+ ng.gain.setValueAtTime(.05*v*(.4+S.attack),t);ng.gain.setTargetAtTime(0,t+.002,.01);
+ n.connect(bp);bp.connect(ng);ng.connect(A.bus);n.start(t);n.stop(t+.08);
+ os[0].onended=()=>{g.disconnect();ng.disconnect()};
+ let done=false;
+ return (at,fast)=>{if(done)return;done=true;at=Math.max(at,t);hold(g.gain,at);g.gain.setTargetAtTime(0,at,fast?.02:.2);const e=at+(fast?.2:1.5);os.forEach(o=>o.stop(e))};
+}
+function strings(m,t,v,bass){
+ const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),cut=Math.min(6500,700+f*4.5);
+ lp.type='lowpass';lp.Q.value=.5;
+ lp.frequency.setValueAtTime(cut*(1+S.attack*1.4),t);lp.frequency.setTargetAtTime(cut,t+.02,.3);
+ const a=.42-.39*S.attack,pk=.05*v*(bass?1.3:1);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);g.gain.setTargetAtTime(pk*.82,t+a,.35);
+ const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=5.3;
+ lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(7,t+1.1);lfo.connect(lg);lfo.start(t);
+ const os=(bass?[-6,6]:[-10,0,10]).map(d=>{const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;lg.connect(o.detune);o.connect(lp);o.start(t);return o});
+ lp.connect(g);g.connect(A.bus);
+ os[0].onended=()=>{g.disconnect();lg.disconnect()};
+ let done=false;
+ return (at,fast)=>{if(done)return;done=true;at=Math.max(at,t);hold(g.gain,at);g.gain.setTargetAtTime(0,at,fast?.03:.3);const e=at+(fast?.3:2.2);os.forEach(o=>o.stop(e));lfo.stop(e)};
+}
+function pad(m,t,v,bass){
+ const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),cut=Math.min(3800,500+f*1.6);
+ lp.type='lowpass';lp.Q.value=1.2;lp.frequency.value=cut;
+ const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.16+Math.random()*.08;lg.gain.value=cut*.35;lfo.connect(lg);lg.connect(lp.frequency);lfo.start(t);
+ const a=1.2-1.1*S.attack,pk=.045*v*(bass?1.4:1);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);
+ const spec=bass?[['sawtooth',-8],['sawtooth',8]]:[['sawtooth',-14],['sawtooth',14],['triangle',-1200]];
+ const os=spec.map(([ty,d])=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t);return o});
+ lp.connect(g);g.connect(A.bus);
+ os[0].onended=()=>{g.disconnect();lg.disconnect()};
+ let done=false;
+ return (at,fast)=>{if(done)return;done=true;at=Math.max(at,t);hold(g.gain,at);g.gain.setTargetAtTime(0,at,fast?.04:.55);const e=at+(fast?.4:3.6);os.forEach(o=>o.stop(e));lfo.stop(e)};
+}
+const INST=[piano,strings,pad];
+
+/* ---------- 演奏 ---------- */
+let cur=null;const held=[];
+function sound(btn,retrig){
+ if(!A)return;
+ if(A.ctx.state!=='running')A.ctx.resume();
+ const ch=chordAt(btn,level),notes=voice(ch),now=A.ctx.currentTime,t=now+.004,st=(retrig?.5:1)*S.strum/1000;
+ if(cur)cur.v.forEach(s=>s(now,true));
+ const fn=INST[S.inst],vel=.62+.38*S.attack;
+ cur={btn,v:notes.map((m,i)=>fn(m,t+i*st,vel*(i?.9:1),i===0))};
+ showChord(ch.name);
+}
+function release(){if(cur&&A){const now=A.ctx.currentTime;cur.v.forEach(s=>s(now,false))}cur=null}
+function press(id,btn){
+ ensure();
+ if(held.some(h=>h.id===id))return;
+ held.push({id,btn});sound(btn);lightPads();
+ if(S.vib&&navigator.vibrate)try{navigator.vibrate(9)}catch(e){}
+}
+function lift(id){
+ const i=held.findIndex(h=>h.id===id);if(i<0)return;
+ const [h]=held.splice(i,1);
+ if(cur&&cur.btn===h.btn&&!held.some(x=>x.btn===h.btn)){held.length?sound(held[held.length-1].btn):release()}
+ lightPads();
+}
+function liftAll(){held.length=0;release();lightPads()}
+
+/* ---------- 画面 ---------- */
+const padsEl=$('#pads');
+padsEl.innerHTML=Array.from({length:8},(_,i)=>`<button class="pad" data-i="${i}"><span class="n">${i+1}</span><span class="c"></span></button>`).join('');
+const pads=[...padsEl.children];
+function lightPads(){pads.forEach((p,i)=>p.classList.toggle('on',held.some(h=>h.btn===i)))}
+const fitCache=new Map();
+function fit(el,min=11){
+ const key=el.textContent+'|'+el.clientWidth+'|'+el.id;
+ if(fitCache.has(key)){const [s,w]=fitCache.get(key);el.style.fontSize=s;el.classList.toggle('wrap',w);return}
+ el.classList.remove('wrap');el.style.fontSize='';let s=parseFloat(getComputedStyle(el).fontSize);
+ while(el.scrollWidth>el.clientWidth+1&&s>min){s-=1;el.style.fontSize=s+'px'}
+ const w=el.scrollWidth>el.clientWidth+1;el.classList.toggle('wrap',w);
+ fitCache.set(key,[el.style.fontSize,w]);
+}
+function labels(){pads.forEach((p,i)=>{const c=p.querySelector('.c');c.textContent=pretty(chordAt(i,level).name);fit(c,9)})}
+addEventListener('resize',()=>{fitCache.clear();labels()});
+function showChord(n){const el=$('#chordName');el.textContent=pretty(n);fit(el)}
+const ANG=['-55deg','0deg','55deg'];
+function refresh(){
+ $('#keyName').textContent=pretty(KEYS[S.key]);
+ $('#moodKnob').style.setProperty('--a',ANG[S.set]);$('#moodVal').textContent=SETS[S.set].name;
+ $('#toneKnob').style.setProperty('--a',ANG[S.inst]);$('#toneVal').textContent=INAME[S.inst];
+ $('#info').textContent=`${SETS[S.set].name} · ${INAME[S.inst]} · ${S.step===1?'半音':'全音'}移調`;
+ labels();renderRows();applyAudio();
+}
+function setLevel(){
+ const l=stickLvl||keyLvl;if(l===level)return;level=l;
+ $('#ledU').classList.toggle('on',l===1);$('#ledD').classList.toggle('on',l===-1);
+ labels();if(cur)sound(cur.btn,true);
+}
+function transpose(d){
+ S.key=(S.key+d*S.step+12)%12;save();refresh();
+ if(cur)sound(cur.btn,true);
+ const el=$(d>0?'#ledR':'#ledL');el.classList.add('on');setTimeout(()=>el.classList.remove('on'),220);
+}
+let tt=0;function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),2600)}
+
+/* ---------- 操作：ボタン ---------- */
+padsEl.addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(!p)return;e.preventDefault();press(e.pointerId,+p.dataset.i)});
+addEventListener('pointerup',e=>{lift(e.pointerId);if(A&&A.ctx.state!=='running')A.ctx.resume()});
+addEventListener('pointercancel',e=>lift(e.pointerId));
+
+/* ---------- 操作：ジョイスティック ---------- */
+const stick=$('#stick'),cap=$('#cap');let sid=null,ox=0,oy=0,armed=true;
+stick.addEventListener('pointerdown',e=>{e.preventDefault();ensure();if(sid!==null)return;sid=e.pointerId;ox=e.clientX;oy=e.clientY;try{stick.setPointerCapture(sid)}catch(_){}stick.classList.add('drag')});
+stick.addEventListener('pointermove',e=>{
+ if(e.pointerId!==sid)return;
+ const w=stick.getBoundingClientRect().width,T=Math.max(28,w*.22);
+ let dx=(e.clientX-ox)/T,dy=(e.clientY-oy)/T;const d=Math.hypot(dx,dy);if(d>1){dx/=d;dy/=d}
+ cap.style.setProperty('--x',dx*w*.15+'px');cap.style.setProperty('--y',dy*w*.15+'px');
+ if(armed&&Math.abs(dx)>.62&&Math.abs(dx)>Math.abs(dy)*.75){armed=false;transpose(dx>0?1:-1)}
+ else if(!armed&&Math.abs(dx)<.3)armed=true;
+ const l=dy<-.5?1:dy>.5?-1:0;if(l!==stickLvl){stickLvl=l;setLevel()}
+});
+const endStick=e=>{if(e.pointerId!==sid)return;sid=null;armed=true;stick.classList.remove('drag');cap.style.setProperty('--x','0px');cap.style.setProperty('--y','0px');if(stickLvl){stickLvl=0;setLevel()}};
+stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);stick.addEventListener('lostpointercapture',endStick);
+
+/* ---------- 操作：つまみ ---------- */
+$('#moodKnob').addEventListener('click',()=>{S.set=(S.set+1)%SETS.length;prevUp=null;save();refresh();toast('雰囲気：'+SETS[S.set].name)});
+$('#toneKnob').addEventListener('click',()=>{ensure();S.inst=(S.inst+1)%INST.length;save();refresh();toast('音色：'+INAME[S.inst])});
+
+/* ---------- 操作：キーボード（PC） ---------- */
+const KMAP={'1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,q:0,w:1,e:2,r:3,a:4,s:5,d:6,f:7};
+const anyOpen=()=>document.querySelector('.sheet.open:not(#start)');
+addEventListener('keydown',e=>{
+ if(anyOpen()){if(e.key==='Escape')closeAll();return}
+ if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
+ const k=e.key.toLowerCase();
+ if(k in KMAP){press('k'+k,KMAP[k]);e.preventDefault()}
+ else if(e.key==='ArrowUp'){keyLvl=1;ensure();setLevel();e.preventDefault()}
+ else if(e.key==='ArrowDown'){keyLvl=-1;ensure();setLevel();e.preventDefault()}
+ else if(e.key==='ArrowLeft'){transpose(-1);e.preventDefault()}
+ else if(e.key==='ArrowRight'){transpose(1);e.preventDefault()}
+});
+addEventListener('keyup',e=>{
+ const k=e.key.toLowerCase();
+ if(k in KMAP)lift('k'+k);
+ else if((e.key==='ArrowUp'&&keyLvl===1)||(e.key==='ArrowDown'&&keyLvl===-1)){keyLvl=0;setLevel()}
+});
+addEventListener('blur',()=>{liftAll();keyLvl=0;setLevel()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)liftAll();else if(A&&A.ctx.state!=='running')A.ctx.resume()});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('touchmove',e=>{if(!e.target.closest('.panel'))e.preventDefault()},{passive:false});
+
+/* ---------- パネル ---------- */
+function open(id){liftAll();document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('open',s.id===id))}
+function closeAll(){document.querySelectorAll('.sheet:not(#start)').forEach(s=>s.classList.remove('open'));stopPlay()}
+document.querySelectorAll('.sheet:not(#start)').forEach(s=>s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))closeAll()}));
+function ensure(){initAudio();$('#start').classList.remove('open')}
+$('#start').addEventListener('pointerdown',ensure);
+$('#start').addEventListener('click',ensure);
+
+$('#keyBtn').addEventListener('click',()=>{
+ $('#keys').innerHTML=KEYS.map((k,i)=>`<button data-k="${i}" class="${i===S.key?'sel':''}">${pretty(k)}</button>`).join('');
+ open('keySheet');
+});
+$('#keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;S.key=+b.dataset.k;save();refresh();closeAll();toast('キー：'+pretty(KEYS[S.key]))});
+
+const ROWS=[
+ {k:'step',t:'移調の幅',seg:[[1,'半音'],[2,'全音']]},
+ {k:'set',t:'雰囲気',seg:SETS.map((s,i)=>[i,s.name])},
+ {k:'inst',t:'音色',seg:INAME.map((n,i)=>[i,n])},
+ {k:'vol',t:'音量',r:[0,100,100,'%']},
+ {k:'attack',t:'アタックの強さ',r:[0,100,100,''],lo:'弱',hi:'強'},
+ {k:'strum',t:'ストラム',r:[0,30,1,'ms']},
+ {k:'reverb',t:'リバーブ',r:[0,100,100,'%']},
+ {k:'vib',t:'振動',seg:[[true,'オン'],[false,'オフ']]}
+];
+function renderRows(){
+ const el=$('#rows');
+ if(!el.children.length){
+  el.innerHTML=ROWS.map(r=>`<div class="row"><span>${r.t}</span>${r.seg?`<div class="seg">${r.seg.map(([v,l])=>`<button data-k="${r.k}" data-v='${JSON.stringify(v)}'>${l}</button>`).join('')}</div>`
+   :`<div class="rv">${r.lo?`<small>${r.lo}</small>`:''}<input type="range" id="r_${r.k}" data-k="${r.k}" min="${r.r[0]}" max="${r.r[1]}" step="1">${r.hi?`<small>${r.hi}</small>`:''}<output id="o_${r.k}"></output></div>`}</div>`).join('');
+ }
+ for(const r of ROWS){
+  if(r.seg)el.querySelectorAll(`[data-k="${r.k}"]`).forEach(b=>b.classList.toggle('sel',JSON.parse(b.dataset.v)===S[r.k]));
+  else{const v=Math.round(S[r.k]*r.r[2]);$('#r_'+r.k).value=v;$('#o_'+r.k).textContent=v+r.r[3]}
+ }
+}
+$('#rows').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;S[b.dataset.k]=JSON.parse(b.dataset.v);if(b.dataset.k==='set')prevUp=null;save();refresh()});
+$('#rows').addEventListener('input',e=>{const i=e.target;if(i.type!=='range')return;const r=ROWS.find(x=>x.k===i.dataset.k);S[r.k]=+i.value/r.r[2];$('#o_'+r.k).textContent=i.value+r.r[3];applyAudio();save()});
+$('#setBtn').addEventListener('click',()=>{renderRows();open('setSheet')});
+
+/* ---------- 録音 ---------- */
+let mr=null,recStart=0,recTimer=0,recLimit=0;
+const fmt=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const extOf=m=>/mp4|aac/.test(m)?'m4a':/ogg/.test(m)?'ogg':/wav/.test(m)?'wav':'webm';
+function pickType(){
+ const saf=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent);
+ const list=saf?['audio/mp4','audio/webm;codecs=opus','audio/webm']:['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+ return list.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
+}
+$('#recBtn').addEventListener('click',()=>{
+ ensure();
+ if(mr&&mr.state==='recording'){mr.stop();return}
+ if(!A||!A.dest||!window.MediaRecorder){toast('このブラウザは録音に対応していません');return}
+ const type=pickType();let rec;
+ try{rec=new MediaRecorder(A.dest.stream,type?{mimeType:type}:undefined)}catch(e){toast('録音を始められませんでした');return}
+ const chunks=[];mr=rec;
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ rec.onstop=async()=>{
+  clearInterval(recTimer);clearTimeout(recLimit);$('#recBtn').classList.remove('on');$('#recTime').textContent='REC';
+  const mime=(rec.mimeType||type||'audio/webm').split(';')[0],blob=new Blob(chunks,{type:mime}),dur=(Date.now()-recStart)/1000;mr=null;
+  if(!blob.size){toast('録音が空でした');return}
+  await dbAdd({at:Date.now(),dur,mime,blob});toast('録音しました');showRecs();
+ };
+ try{rec.start(1000)}catch(e){mr=null;toast('録音を始められませんでした');return}
+ recStart=Date.now();$('#recBtn').classList.add('on');$('#recTime').textContent='0:00';
+ recTimer=setInterval(()=>$('#recTime').textContent=fmt((Date.now()-recStart)/1000),250);
+ recLimit=setTimeout(()=>{if(mr&&mr.state==='recording'){mr.stop();toast('10分たったので録音を止めました')}},600000);
+});
+
+// 録音の保存（端末内のIndexedDB。使えないときはこの画面を開いている間だけ保持）
+let dbp=null;const mem=[];
+function db(){if(!dbp)dbp=new Promise(res=>{try{const r=indexedDB.open('yubichord',1);r.onupgradeneeded=()=>r.result.createObjectStore('recs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch(e){res(null)}});return dbp}
+async function dbAll(){const d=await db();if(!d)return mem.slice();return new Promise(res=>{try{const q=d.transaction('recs').objectStore('recs').getAll();q.onsuccess=()=>res(q.result.concat(mem));q.onerror=()=>res(mem.slice())}catch(e){res(mem.slice())}})}
+async function dbAdd(it){
+ const d=await db(),keep=()=>{it.id='m'+Date.now();mem.push(it)};
+ if(!d)return keep();
+ return new Promise(res=>{try{const tx=d.transaction('recs','readwrite');tx.objectStore('recs').add(it);tx.oncomplete=()=>res();tx.onerror=tx.onabort=()=>{keep();res()}}catch(e){keep();res()}});
+}
+async function dbDel(id){
+ const i=mem.findIndex(x=>x.id===id);if(i>=0){mem.splice(i,1);return}
+ const d=await db();if(!d)return;
+ return new Promise(res=>{try{const tx=d.transaction('recs','readwrite');tx.objectStore('recs').delete(id);tx.oncomplete=tx.onerror=()=>res()}catch(e){res()}});
+}
+const stamp=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const fname=r=>{const d=new Date(r.at),p=n=>String(n).padStart(2,'0');return `yubichord_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.${extOf(r.mime)}`};
+// claude.ai の中で開いたときは、そちらの保存機能を使う（単体で開いたときは普通のダウンロード）
+let DL=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+let recs=[];const player=new Audio();let playing=null,playUrl=null;
+function stopPlay(){player.pause();if(playUrl)URL.revokeObjectURL(playUrl);playUrl=null;playing=null;document.querySelectorAll('[data-a="play"]').forEach(b=>b.textContent='再生')}
+player.addEventListener('ended',stopPlay);
+function canShare(r){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([r.blob],fname(r),{type:r.mime})]}))}catch(e){return false}}
+async function showRecs(){
+ recs=(await dbAll()).sort((a,b)=>b.at-a.at);
+ const el=$('#recList');
+ el.innerHTML=recs.length?recs.map((r,i)=>`<div class="ri" data-i="${i}"><div><b>${stamp(r.at)}</b><small>${fmt(r.dur)} · ${extOf(r.mime)}</small></div><div class="ra"><button data-a="play">再生</button><button data-a="save">保存</button>${canShare(r)?'<button data-a="share">共有</button>':''}<button data-a="del">削除</button></div></div>`).join('')
+  :'<p class="empty">まだ録音はありません。上のRECボタンで録音を始め、もう一度押すと止まります。</p>';
+ open('recSheet');
+}
+$('#listBtn').addEventListener('click',showRecs);
+$('#recList').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const r=recs[+b.closest('.ri').dataset.i];if(!r)return;
+ const a=b.dataset.a;
+ if(a==='play'){
+  if(playing===r){stopPlay();return}
+  stopPlay();playUrl=URL.createObjectURL(r.blob);player.src=playUrl;playing=r;b.textContent='停止';
+  try{await player.play()}catch(err){stopPlay();toast('再生できませんでした')}
+ }else if(a==='save'){
+  if(DL){
+   try{await DL.save({filename:fname(r),data:r.blob});toast('保存しました')}
+   catch(err){const c=err&&err.code;if(c!=='declined')toast(c==='rate_limited'?'少し待ってからもう一度押してください':c==='host_unavailable'?'このアプリでは保存できません。ブラウザで開くと保存できます':'保存できませんでした')}
+   return;
+  }
+  const u=URL.createObjectURL(r.blob),l=document.createElement('a');l.href=u;l.download=fname(r);document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast(window.top!==window.self?'この画面では保存できないことがあります。HTMLファイルを直接開くと保存できます':'保存しました（ダウンロードを確認してください）');
+ }else if(a==='share'){
+  try{await navigator.share({files:[new File([r.blob],fname(r),{type:r.mime})],title:'ゆびコードの録音'})}catch(err){if(err&&err.name!=='AbortError')toast('共有できませんでした')}
+ }else if(a==='del'){
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='もう一度押すと削除';return}
+  if(playing===r)stopPlay();await dbDel(r.id);showRecs();
+ }
+});
+
+/* ---------- オシロスコープ ---------- */
+const cv=$('#scope'),g2=cv.getContext('2d');let buf=null,peak=.1;
+function sizeScope(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);cv.width=Math.max(2,Math.round(r.width*d));cv.height=Math.max(2,Math.round(r.height*d))}
+const ro=new ResizeObserver(sizeScope);ro.observe(cv);
+function draw(){
+ requestAnimationFrame(draw);
+ const w=cv.width,h=cv.height;
+ g2.shadowBlur=0;g2.fillStyle='rgba(2,8,3,.3)';g2.fillRect(0,0,w,h);
+ let data=null,span=0,start=0;
+ if(A){if(!buf)buf=new Float32Array(A.an.fftSize);A.an.getFloatTimeDomainData(buf);data=buf;span=data.length>>1;
+  for(let i=1;i<data.length-span;i++){if(data[i-1]<0&&data[i]>=0){start=i;break}}
+  let p=0;for(let i=0;i<data.length;i+=2){const a=Math.abs(data[i]);if(a>p)p=a}
+  peak=Math.max(p,peak*.97,.06)}
+ const k=h*.4/Math.max(peak,.12);
+ g2.lineWidth=Math.max(1.5,h/95);g2.lineJoin='round';g2.strokeStyle='#9dffbd';g2.shadowColor='#3dff7f';g2.shadowBlur=Math.max(4,h/14);
+ g2.beginPath();
+ if(data){for(let i=0;i<span;i+=2){const x=i/(span-2)*w,y=h/2-data[start+i]*k;i?g2.lineTo(x,y):g2.moveTo(x,y)}}
+ else{g2.moveTo(0,h/2);g2.lineTo(w,h/2)}
+ g2.stroke();
+}
+sizeScope();refresh();draw();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{fitCache.clear();labels()});
+}
+</script>
+</body>
+</html>
