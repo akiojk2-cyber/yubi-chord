@@ -212,6 +212,7 @@ output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:
    和音のデータ（ここを書き換えると、ボタンの和音が変わります）
    ・SETS：雰囲気ごとの8ボタン。各ボタンは [中央, 上, 下]
      キーCのときの名前で書きます（例 'Dm9/G' は Dm9 で、ベースがG）
+     ボタン1→8の順に弾くとコード進行になり、8のあと1に戻るとループします
    ・VOICE：和音の種類ごとの構成音（ルートからの半音数）
    ================================================================ */
 const VOICE={
@@ -238,12 +239,12 @@ const VOICE={
 const SETS=[
  {name:'坂本風',chords:[
   ['Cmaj9','Cmaj13(#11)','Cmaj9/E'],
-  ['Dm9','Dm11','Dm9/G'],
-  ['Em7','Em11','Em7/D'],
+  ['E7(b9)','E7(#9,b13)','E7(b9)/G#'],
   ['Fmaj9','Fmaj9(#11)','Fmaj9/A'],
   ['G9sus4','G13','G7(b13)/B'],
+  ['Em7','Em11','Em7/D'],
   ['Am9','Am11','Am9/G'],
-  ['E7(b9)','E7(#9,b13)','E7(b9)/G#'],
+  ['Dm9','Dm11','Dm9/G'],
   ['Bbmaj7(#11)','Bbmaj9(#11)','Bb/C']]},
  {name:'シティポップ',chords:[
   ['Fmaj9','Fmaj9(#11)','Fmaj9/G'],
@@ -256,13 +257,13 @@ const SETS=[
   ['Bb/C','Bbmaj9/C','Abmaj7/Bb']]},
  {name:'ジャズ',chords:[
   ['C6/9','Cmaj13(#11)','C6/9/E'],
-  ['Dm9','Dm11','Dm9/C'],
-  ['G13','G13(b9)','G13/B'],
-  ['A7(b9)','A7(#9,b13)','A7(b9)/C#'],
   ['Fmaj7(#11)','Fmaj9(#11)','Fmaj7/G'],
   ['Fm9','Fm11','Fm9/Ab'],
   ['Bb13','Bb13(#11)','Bb13/D'],
-  ['Ebmaj9','Ebmaj9(#11)','Ebmaj9/G']]}
+  ['Ebmaj9','Ebmaj9(#11)','Ebmaj9/G'],
+  ['A7(b9)','A7(#9,b13)','A7(b9)/C#'],
+  ['Dm9','Dm11','Dm9/C'],
+  ['G13','G13(b9)','G13/B']]}
 ];
 const INAME=['ピアノ','ストリングス','パッド'];
 
