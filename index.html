@@ -344,9 +344,7 @@ function initAudio(){
  master.connect(comp);comp.connect(lim);lim.connect(an);an.connect(ctx.destination);
  let dest=null;try{dest=ctx.createMediaStreamDestination();lim.connect(dest)}catch(e){}
  const noise=ctx.createBuffer(1,sr,sr),nd=noise.getChannelData(0);for(let i=0;i<sr;i++)nd[i]=Math.random()*2-1;
- const amps=[0,1,.42,.26,.17,.12,.075,.05,.035,.022,.015,.01],re=new Float32Array(amps.length),im=new Float32Array(amps);
- const pw=ctx.createPeriodicWave(re,im);
- A={ctx,bus,dry,wet,master,an,dest,noise,pw};
+ A={ctx,bus,dry,wet,master,an,dest,noise};
  applyAudio();
  const sb=ctx.createBufferSource();sb.buffer=ctx.createBuffer(1,1,22050);sb.connect(ctx.destination);sb.start(0);
  ctx.resume();
@@ -359,22 +357,43 @@ function applyAudio(){
  A.dry.gain.setTargetAtTime(1-S.reverb*.3,t,.03);
 }
 function piano(m,t,v,bass){
- const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),br=.6+S.attack*.8;
- lp.type='lowpass';lp.Q.value=.6;
- lp.frequency.setValueAtTime(Math.min(15000,600+f*(5+9*br)),t);
- lp.frequency.setTargetAtTime(Math.max(f*2.2,450),t+.01,.5);
- const pk=.085*v*(bass?1.2:1)*(m>84?.75:1),tau=Math.min(5,Math.max(.7,3.4*Math.pow(220/f,.5)));
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+.0035);
- g.gain.setTargetAtTime(pk*.45,t+.0035,.11);g.gain.setTargetAtTime(0,t+.3,tau);
- const os=(bass?[0]:[0,3.5]).map(d=>{const o=c.createOscillator();o.setPeriodicWave(A.pw);o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t);return o});
- lp.connect(g);g.connect(A.bus);
- const n=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();
- n.buffer=A.noise;bp.type='bandpass';bp.frequency.value=Math.min(7000,Math.max(900,f*3));bp.Q.value=.9;
- ng.gain.setValueAtTime(.05*v*(.4+S.attack),t);ng.gain.setTargetAtTime(0,t+.002,.01);
- n.connect(bp);bp.connect(ng);ng.connect(A.bus);n.start(t);n.stop(t+.08);
- os[0].onended=()=>{g.disconnect();ng.disconnect()};
+ /* 生ピアノ：倍音を1本ずつ鳴らし、弦の硬さによる倍音のずれ、高い倍音ほど早く消える減衰、
+    「すぐ減る音＋長く残る音」の2段の減衰、ハンマーの打鍵音、ダンパーで止まる離鍵を再現 */
+ const c=A.ctx,f=mtof(m),br=.55+S.attack*.9;
+ const lp=c.createBiquadFilter(),dg=c.createGain();
+ lp.type='lowpass';lp.Q.value=.5;
+ lp.frequency.setValueAtTime(Math.min(16000,1500+f*(6+10*br)),t);
+ lp.frequency.setTargetAtTime(Math.min(12000,800+f*4),t+.02,.7);
+ lp.connect(dg);dg.connect(A.bus);
+ const B=Math.min(.01,Math.max(.00005,.00015*Math.pow(2,(m-60)/14)));
+ const tau1=Math.min(9,Math.max(1.2,7*Math.pow(130/f,.55)));
+ const N=Math.max(4,Math.min(bass?16:12,Math.floor(9000/f)));
+ const pk=.17*v*(bass?1.15:1)*(m>84?.8:1),ex=1.55-.6*br;
+ const amps=[];let sum=0;
+ for(let n=1;n<=N;n++){const a=Math.pow(n,-ex)*(.25+Math.abs(Math.sin(Math.PI*n/8.3)));amps.push(a);sum+=a}
+ const oscs=[],t0=t+.002;
+ amps.forEach((a,i)=>{
+  const n=i+1,fn=n*f*Math.sqrt(1+B*n*n);if(fn>17000)return;
+  const A0=pk*a/sum,g=c.createGain(),tf=.25/(1+.5*i),ts=tau1/(1+.45*i);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(A0,t0);
+  g.gain.setTargetAtTime(A0*.4,t0,tf);g.gain.setTargetAtTime(0,t0+.25,ts);
+  g.connect(lp);
+  (n<=4?[-.9,.9]:[0]).forEach(d=>{const o=c.createOscillator();o.frequency.value=fn;o.detune.value=d;
+   if(n<=4){const h=c.createGain();h.gain.value=.5;o.connect(h);h.connect(g)}else o.connect(g);
+   o.start(t);oscs.push(o)});
+ });
+ // ハンマーの打鍵音（明るいクリック＋低いドスッ）
+ const hit=(type,freq,q,lvl,tc,len)=>{const n=c.createBufferSource(),fl=c.createBiquadFilter(),ng=c.createGain();
+  n.buffer=A.noise;fl.type=type;fl.frequency.value=freq;fl.Q.value=q;
+  ng.gain.setValueAtTime(lvl,t);ng.gain.setTargetAtTime(0,t+.001,tc);
+  n.connect(fl);fl.connect(ng);ng.connect(A.bus);n.start(t);n.stop(t+len);n.onended=()=>ng.disconnect()};
+ hit('bandpass',Math.min(6000,Math.max(1200,f*4)),.8,.035*v*(.3+S.attack),.008,.06);
+ if(m<84)hit('lowpass',Math.max(120,Math.min(400,f*1.2)),.7,.05*v*(.4+S.attack*.8),.025,.15);
+ const last=oscs[oscs.length-1];last.onended=()=>{lp.disconnect();dg.disconnect()};
  let done=false;
- return (at,fast)=>{if(done)return;done=true;at=Math.max(at,t);hold(g.gain,at);g.gain.setTargetAtTime(0,at,fast?.02:.2);const e=at+(fast?.2:1.5);os.forEach(o=>o.stop(e))};
+ return (at,fast)=>{if(done)return;done=true;at=Math.max(at,t);hold(dg.gain,at);
+  const high=m>=89,rt=fast?.02:(high?.9:.13);
+  dg.gain.setTargetAtTime(0,at,rt);const e=at+(fast?.2:rt*7);oscs.forEach(o=>o.stop(e))};
 }
 function strings(m,t,v,bass){
  const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),cut=Math.min(6500,700+f*4.5);
@@ -392,10 +411,12 @@ function strings(m,t,v,bass){
 }
 function pad(m,t,v,bass){
  const c=A.ctx,f=mtof(m),g=c.createGain(),lp=c.createBiquadFilter(),cut=Math.min(3800,500+f*1.6);
- lp.type='lowpass';lp.Q.value=1.2;lp.frequency.value=cut;
+ // 立ち上がり：すばやく大きめに鳴らしてから落ち着かせ、フィルターも明るく開いてから閉じる
+ const a=.09-.07*S.attack,pk=.045*v*(bass?1.4:1);
+ lp.type='lowpass';lp.Q.value=1.2;
+ lp.frequency.setValueAtTime(Math.min(9000,cut*(2+1.6*S.attack)),t);lp.frequency.setTargetAtTime(cut,t+a,.3);
  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=.16+Math.random()*.08;lg.gain.value=cut*.35;lfo.connect(lg);lg.connect(lp.frequency);lfo.start(t);
- const a=1.2-1.1*S.attack,pk=.045*v*(bass?1.4:1);
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk,t+a);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pk*(1.2+.4*S.attack),t+a);g.gain.setTargetAtTime(pk,t+a,.25);
  const spec=bass?[['sawtooth',-8],['sawtooth',8]]:[['sawtooth',-14],['sawtooth',14],['triangle',-1200]];
  const os=spec.map(([ty,d])=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=d;o.connect(lp);o.start(t);return o});
  lp.connect(g);g.connect(A.bus);
