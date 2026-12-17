@@ -113,6 +113,9 @@ box-shadow:0 6px 0 #a28d63,0 9px 14px rgba(0,0,0,.5),inset 0 1px 0 #fff,inset 0 
 .panel{width:min(560px,100%);max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;padding:14px 18px 18px;
 background:linear-gradient(#352114,#25170e);box-shadow:0 0 0 1px rgba(255,230,190,.14),0 22px 50px rgba(0,0,0,.65);-webkit-user-select:text;user-select:text}
 .panel h2{margin:0 0 8px;font:15px var(--f);letter-spacing:.05em;color:#ffe9c0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+#qrSheet .panel{width:auto;text-align:center}
+#qrCv{display:block;margin:6px auto 0;width:min(300px,72vw,62vh);height:auto;aspect-ratio:1;border-radius:6px;background:#fff;image-rendering:pixelated}
+#qrSheet .url{margin:12px 0 0;font:12px var(--f);color:#ffe9c0;word-break:break-all}
 .x{width:44px;height:44px;border-radius:50%;font-size:20px;color:#f3e6cc;background:rgba(255,230,190,.08);flex:none}
 .row{display:grid;grid-template-columns:7.6em minmax(0,1fr);gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,235,200,.1)}
 .row>span{font-size:14px;color:#f1e3c4}
@@ -152,6 +155,7 @@ output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:
   <div class="lcd chord"><span id="chordName">YUBI CHORD</span><span id="info">坂本風 · ピアノ</span></div>
   <button class="tb rec" id="recBtn" aria-label="録音"><span class="led"></span><span id="recTime">REC</span></button>
   <button class="tb" id="listBtn">録音一覧</button>
+  <button class="tb" id="qrBtn" aria-label="QRコードを表示">QR</button>
   <button class="tb" id="setBtn">設定</button>
  </header>
  <main class="deck">
@@ -202,6 +206,13 @@ output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:
 <div class="sheet" id="recSheet">
  <div class="panel"><h2>録音一覧<button class="x" data-close aria-label="閉じる">✕</button></h2><div id="recList"></div>
  <p class="note" id="recNote">録るのはアプリの音だけで、マイクは使いません。1回の録音は最長10分です。</p></div>
+</div>
+
+<div class="sheet" id="qrSheet">
+ <div class="panel"><h2>スマホで開く<button class="x" data-close aria-label="閉じる">✕</button></h2>
+ <canvas id="qrCv" width="41" height="41" role="img" aria-label="ゆびコードの公開ページを開くQRコード"></canvas>
+ <p class="url">https://akiojk2-cyber.github.io/yubi-chord/</p>
+ <p class="note">カメラで読み取ると、このアプリの公開ページが開きます。</p></div>
 </div>
 
 <div id="toast" role="status"></div>
@@ -649,6 +660,12 @@ function renderRows(){
 }
 $('#rows').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(!b)return;S[b.dataset.k]=JSON.parse(b.dataset.v);if(b.dataset.k==='set')prevUp=null;save();refresh()});
 $('#rows').addEventListener('input',e=>{const i=e.target;if(i.type!=='range')return;const r=ROWS.find(x=>x.k===i.dataset.k);S[r.k]=+i.value/r.r[2];$('#o_'+r.k).textContent=i.value+r.r[3];applyAudio();save()});
+// 公開ページのQRコード（バージョン4・誤り訂正M、外部サービスなしで描く）
+const QR={n:33,hex:["fee7a93f8", "825e38a08", "ba72742e8", "bad0c62e8", "ba90d62e8", "82ef4da08", "feaaaabf8", "00ca5c800", "8bf145fc8", "6ccb67460", "6af7a9a50", "b9548a810", "425c93ad0", "d12638d60", "ce672be10", "18ede6f80", "933c5da90", "240fa1460", "ba5547f50", "843375718", "e69439ac0", "848ed7930", "13e8d50f0", "14d67dc18", "e389cef90", "009fc48b0", "fecda8ac0", "826f82898", "bac582fc0", "ba1639390", "ba1d6bb80", "8265c5840", "fe8057c08"]};
+function drawQR(){const cv=$('#qrCv'),q=4,N=QR.n+q*2,m=Math.max(4,Math.ceil(300*(window.devicePixelRatio||1)/N));
+ cv.width=cv.height=N*m;const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,N*m,N*m);g.fillStyle='#000';
+ QR.hex.forEach((h,r)=>{for(let c=0;c<QR.n;c++)if(parseInt(h[c>>2],16)>>(3-(c&3))&1)g.fillRect((c+q)*m,(r+q)*m,m,m)})}
+$('#qrBtn').addEventListener('click',()=>{drawQR();open('qrSheet')});
 $('#setBtn').addEventListener('click',()=>{renderRows();open('setSheet')});
 
 /* ---------- 録音 ---------- */
