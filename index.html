@@ -113,6 +113,8 @@ box-shadow:0 6px 0 #a28d63,0 9px 14px rgba(0,0,0,.5),inset 0 1px 0 #fff,inset 0 
 .panel{width:min(560px,100%);max-height:100%;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;border-radius:14px;padding:14px 18px 18px;
 background:linear-gradient(#352114,#25170e);box-shadow:0 0 0 1px rgba(255,230,190,.14),0 22px 50px rgba(0,0,0,.65);-webkit-user-select:text;user-select:text}
 .panel h2{margin:0 0 8px;font:15px var(--f);letter-spacing:.05em;color:#ffe9c0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qrb{font:9px var(--f);letter-spacing:.14em;color:#ead9b8;padding:4px 12px;min-height:24px;border-radius:12px;border:1px solid rgba(234,217,184,.45);background:rgba(0,0,0,.18)}
+.qrb:active{background:rgba(0,0,0,.35)}
 #qrSheet .panel{width:auto;text-align:center}
 #qrCv{display:block;margin:6px auto 0;width:min(300px,72vw,62vh);height:auto;aspect-ratio:1;border-radius:6px;background:#fff;image-rendering:pixelated}
 #qrSheet .url{margin:12px 0 0;font:12px var(--f);color:#ffe9c0;word-break:break-all}
@@ -155,7 +157,6 @@ output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:
   <div class="lcd chord"><span id="chordName">YUBI CHORD</span><span id="info">坂本風 · ピアノ</span></div>
   <button class="tb rec" id="recBtn" aria-label="録音"><span class="led"></span><span id="recTime">REC</span></button>
   <button class="tb" id="listBtn">録音一覧</button>
-  <button class="tb" id="qrBtn" aria-label="QRコードを表示">QR</button>
   <button class="tb" id="setBtn">設定</button>
  </header>
  <main class="deck">
@@ -177,7 +178,7 @@ output{min-width:3.4em;text-align:right;font-variant-numeric:tabular-nums;color:
   </section>
   <section class="pads" id="pads"></section>
  </main>
- <footer class="plate"><span>YUBI CHORD · POLY CHORD MACHINE</span><span>DESIGN 023</span></footer>
+ <footer class="plate"><span>YUBI CHORD · POLY CHORD MACHINE</span><button class="qrb" id="qrBtn" aria-label="QRコードを表示">▦ QR</button><span>DESIGN 023</span></footer>
 </div>
 
 <div class="sheet open" id="start">
